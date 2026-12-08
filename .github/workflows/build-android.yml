@@ -19,13 +19,16 @@ jobs:
 
       - name: Extract DroneX
         run: |
-          ZIP=$(find . -maxdepth 1 -name '*.zip' -print -quit)
-          if [ -z "$ZIP" ]; then
-            echo "ZIP not found!"
+          if [ -f "package.json" ]; then
+            echo "Project already extracted"
+          elif [ -f "Dronex2.0" ] || [ -f "Dronex2.0.zip" ]; then
+            ZIP=$(find . -maxdepth 1 -type f \( -name 'Dronex2.0' -o -name 'Dronex2.0.zip' \) -print -quit)
+            unzip -o "$ZIP" -d .
+          else
+            echo "Dronex2.0 archive not found!"
+            ls -la
             exit 1
           fi
-          unzip -o "$ZIP" -d .
-          rm "$ZIP"
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -102,15 +105,20 @@ jobs:
       - name: Extract DroneX
         shell: pwsh
         run: |
-          $zip = Get-ChildItem -Path . -Filter "*.zip" |
-            Select-Object -First 1
+          if (Test-Path "package.json") {
+            Write-Host "Project already extracted"
+          } else {
+            $zip = Get-ChildItem -File |
+              Where-Object { $_.Name -eq "Dronex2.0" -or $_.Name -eq "Dronex2.0.zip" } |
+              Select-Object -First 1
 
-          if (-not $zip) {
-            throw "DroneX ZIP not found!"
+            if (-not $zip) {
+              Get-ChildItem
+              throw "Dronex2.0 archive not found!"
+            }
+
+            Expand-Archive -Path $zip.FullName -DestinationPath .
           }
-
-          Expand-Archive -Path $zip.FullName -DestinationPath .
-          Remove-Item $zip.FullName
 
       - name: Setup Node
         uses: actions/setup-node@v4
