@@ -9,8 +9,6 @@ on:
 
 jobs:
 
-  # ANDROID APK
-
   android:
     name: Build Android APK
     runs-on: ubuntu-latest
@@ -42,7 +40,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          npm ci
+          npm install
           npm install @capacitor/core@7 @capacitor/android@7
           npm install -D @capacitor/cli@7
 
@@ -93,8 +91,6 @@ jobs:
           if-no-files-found: error
 
 
-  # WINDOWS EXE
-
   windows:
     name: Build Windows EXE
     runs-on: windows-latest
@@ -122,7 +118,7 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install
 
       - name: Build game
         run: npm run build
