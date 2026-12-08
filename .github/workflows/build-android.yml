@@ -1,6 +1,6 @@
 name: Build DroneX 2.0
 
-on:
+'on':
 workflow_dispatch:
 push:
 branches:
