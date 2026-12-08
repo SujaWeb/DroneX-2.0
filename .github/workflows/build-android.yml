@@ -1,5 +1,5 @@
 
-name: Build DroneX 2.0 APK
+name: Build DroneX 2.0
 
 on:
   workflow_dispatch:
@@ -8,28 +8,33 @@ on:
       - main
 
 jobs:
-  build:
+
+  # ==========================
+  # ANDROID APK
+  # ==========================
+
+  android:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract DroneX project
+      - name: Extract DroneX
         run: |
           ZIP=$(find . -maxdepth 1 -name '*.zip' -print -quit)
           if [ -z "$ZIP" ]; then
-            echo "DroneX ZIP not found!"
+            echo "ZIP not found!"
             exit 1
           fi
           unzip -o "$ZIP" -d .
           rm "$ZIP"
 
-      - name: Setup Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -62,7 +67,7 @@ jobs:
       - name: Sync Android
         run: npx cap sync android
 
-      - name: Set landscape orientation
+      - name: Landscape orientation
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -87,5 +92,120 @@ jobs:
         with:
           name: DroneX-2.0-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+
+  # ==========================
+  # WINDOWS EXE
+  # ==========================
+
+  windows:
+    name: Build Windows EXE
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract DroneX
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -Path . -Filter "*.zip" |
+            Select-Object -First 1
+
+          if (-not $zip) {
+            throw "DroneX ZIP not found!"
+          }
+
+          Expand-Archive -Path $zip.FullName -DestinationPath .
+          Remove-Item $zip.FullName
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build game
+        run: npm run build
+
+      - name: Install Electron
+        run: npm install --no-save --package-lock=false electron@^39 electron-builder@^26
+
+      - name: Create Electron main
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force electron
+
+          @'
+          const { app, BrowserWindow } = require('electron');
+          const path = require('path');
+
+          function createWindow() {
+            const win = new BrowserWindow({
+              width: 1280,
+              height: 800,
+              minWidth: 900,
+              minHeight: 600,
+              autoHideMenuBar: true,
+              backgroundColor: '#0d1218',
+              webPreferences: {
+                contextIsolation: true,
+                nodeIntegration: false,
+                sandbox: true
+              }
+            });
+
+            win.loadFile(path.join(__dirname, '../dist/index.html'));
+          }
+
+          app.whenReady().then(() => {
+            createWindow();
+
+            app.on('activate', () => {
+              if (BrowserWindow.getAllWindows().length === 0) {
+                createWindow();
+              }
+            });
+          });
+
+          app.on('window-all-closed', () => {
+            if (process.platform !== 'darwin') app.quit();
+          });
+          '@ | Set-Content electron/main.cjs
+
+      - name: Create Electron Builder config
+        shell: pwsh
+        run: |
+          @'
+          appId: ru.dronex.game
+          productName: DroneX 2.0
+          directories:
+            output: release
+          files:
+            - dist/**/*
+            - electron/main.cjs
+          extraMetadata:
+            main: electron/main.cjs
+          win:
+            target:
+              - target: nsis
+                arch:
+                  - x64
+          nsis:
+            oneClick: false
+            allowToChangeInstallationDirectory: true
+            createDesktopShortcut: true
+            createStartMenuShortcut: true
+          '@ | Set-Content electron-builder.yml
+
+      - name: Build Windows EXE
+        run: npx electron-builder --win nsis --x64 --config electron-builder.yml
+
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: DroneX-2.0-Windows
+          path: release/*.exe
           if-no-files-found: error
-          
