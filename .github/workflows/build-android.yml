@@ -10,9 +10,10 @@ jobs:
 android:
 name: Build Android APK
 runs-on: ubuntu-latest
+
 steps:
-- name: Checkout
-uses: actions/checkout@v4
+  - name: Checkout
+    uses: actions/checkout@v4
 
   - name: Extract DroneX
     run: |
@@ -101,9 +102,10 @@ uses: actions/checkout@v4
 windows:
 name: Build Windows EXE
 runs-on: windows-latest
+
 steps:
-- name: Checkout
-uses: actions/checkout@v4
+  - name: Checkout
+    uses: actions/checkout@v4
 
   - name: Extract DroneX
     shell: pwsh
@@ -114,15 +116,18 @@ uses: actions/checkout@v4
         $zip = Get-ChildItem -File | Where-Object {
           $_.Name -eq "Dronex2.0" -or $_.Name -eq "Dronex2.0.zip"
         } | Select-Object -First 1
+
         if (-not $zip) {
           Get-ChildItem
           throw "Dronex2.0 archive not found!"
         }
+
         $archive = $zip.FullName
         if ($zip.Extension -ne ".zip") {
           Copy-Item $archive "$archive.zip"
           $archive = "$archive.zip"
         }
+
         Expand-Archive -Path $archive -DestinationPath .
       }
 
@@ -144,6 +149,7 @@ uses: actions/checkout@v4
     shell: pwsh
     run: |
       New-Item -ItemType Directory -Force electron
+
       @'
       const { app, BrowserWindow } = require('electron');
       const path = require('path');
@@ -162,13 +168,17 @@ uses: actions/checkout@v4
             sandbox: true
           }
         });
+
         win.loadFile(path.join(__dirname, '../dist/index.html'));
       }
 
       app.whenReady().then(() => {
         createWindow();
+
         app.on('activate', () => {
-          if (BrowserWindow.getAllWindows().length === 0) createWindow();
+          if (BrowserWindow.getAllWindows().length === 0) {
+            createWindow();
+          }
         });
       });
 
