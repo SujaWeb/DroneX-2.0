@@ -7,14 +7,12 @@ branches:
 - main
 
 jobs:
-
 android:
 name: Build Android APK
 runs-on: ubuntu-latest
-
 steps:
-  - name: Checkout
-    uses: actions/checkout@v4
+- name: Checkout
+uses: actions/checkout@v4
 
   - name: Extract DroneX
     run: |
@@ -22,13 +20,11 @@ steps:
         echo "Project already extracted"
       else
         ZIP=$(find . -maxdepth 1 -type f \( -name 'Dronex2.0' -o -name 'Dronex2.0.zip' \) -print -quit)
-
         if [ -z "$ZIP" ]; then
           echo "Dronex2.0 archive not found!"
           ls -la
           exit 1
         fi
-
         unzip -o "$ZIP" -d .
       fi
 
@@ -82,23 +78,10 @@ steps:
       python3 - <<'PY'
       from pathlib import Path
       import re
-
       p = Path("android/app/src/main/AndroidManifest.xml")
       s = p.read_text()
-
-      s = re.sub(
-          r'\s+android:screenOrientation="[^"]*"',
-          '',
-          s
-      )
-
-      s = re.sub(
-          r'<activity(?=\s|>)',
-          '<activity android:screenOrientation="landscape"',
-          s,
-          count=1
-      )
-
+      s = re.sub(r'\s+android:screenOrientation="[^"]*"', '', s)
+      s = re.sub(r'<activity(?=\s|>)', '<activity android:screenOrientation="landscape"', s, count=1)
       p.write_text(s)
       PY
 
@@ -118,10 +101,9 @@ steps:
 windows:
 name: Build Windows EXE
 runs-on: windows-latest
-
 steps:
-  - name: Checkout
-    uses: actions/checkout@v4
+- name: Checkout
+uses: actions/checkout@v4
 
   - name: Extract DroneX
     shell: pwsh
@@ -129,24 +111,18 @@ steps:
       if (Test-Path "package.json") {
         Write-Host "Project already extracted"
       } else {
-        $zip = Get-ChildItem -File |
-          Where-Object {
-            $_.Name -eq "Dronex2.0" -or
-            $_.Name -eq "Dronex2.0.zip"
-          } |
-          Select-Object -First 1
-
+        $zip = Get-ChildItem -File | Where-Object {
+          $_.Name -eq "Dronex2.0" -or $_.Name -eq "Dronex2.0.zip"
+        } | Select-Object -First 1
         if (-not $zip) {
           Get-ChildItem
           throw "Dronex2.0 archive not found!"
         }
-
         $archive = $zip.FullName
         if ($zip.Extension -ne ".zip") {
           Copy-Item $archive "$archive.zip"
           $archive = "$archive.zip"
         }
-
         Expand-Archive -Path $archive -DestinationPath .
       }
 
@@ -168,7 +144,6 @@ steps:
     shell: pwsh
     run: |
       New-Item -ItemType Directory -Force electron
-
       @'
       const { app, BrowserWindow } = require('electron');
       const path = require('path');
@@ -187,17 +162,13 @@ steps:
             sandbox: true
           }
         });
-
         win.loadFile(path.join(__dirname, '../dist/index.html'));
       }
 
       app.whenReady().then(() => {
         createWindow();
-
         app.on('activate', () => {
-          if (BrowserWindow.getAllWindows().length === 0) {
-            createWindow();
-          }
+          if (BrowserWindow.getAllWindows().length === 0) createWindow();
         });
       });
 
